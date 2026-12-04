@@ -30,9 +30,7 @@ def get_supabase_url() -> str:
 
 @lru_cache(maxsize=1)
 def get_jwks_client() -> PyJWKClient:
-    jwks_url = (
-        f"{get_supabase_url()}/auth/v1/.well-known/jwks.json"
-    )
+    jwks_url = f"{get_supabase_url()}/auth/v1/.well-known/jwks.json"
 
     return PyJWKClient(
         jwks_url,
@@ -71,5 +69,3 @@ def verify_supabase_token(token: str) -> str:
 
     except (InvalidTokenError, PyJWKClientError, ValueError, KeyError) as exc:
         raise SupabaseAuthError() from exc
-
-    

@@ -1,15 +1,6 @@
 """Single-user web API. Run: uv run uvicorn api.app:app --host 127.0.0.1 --port 8000"""
 
 import asyncio
-
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-from security.supabase_auth import (
-    SupabaseAuthError,
-    SupabaseAuthUnavailable,
-    get_supabase_url,
-    verify_supabase_token,
-)
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,10 +10,17 @@ from typing import Annotated
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from agent.agent_service import AgenticService, ConversationBusy, ConversationNotFound
 from schemas.agent_result import AgentResult
+from security.supabase_auth import (
+    SupabaseAuthError,
+    SupabaseAuthUnavailable,
+    get_supabase_url,
+    verify_supabase_token,
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -42,12 +40,14 @@ app = FastAPI(title="ABEG ops assistant", lifespan=lifespan)
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
 # ---------- seams for multi-user later ----------
-async def current_user(credentials: Annotated[
-    HTTPAuthorizationCredentials | None,
-    Depends(bearer_scheme),
-],
-                       ) -> str:
+async def current_user(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> str:
 
     if credentials is None:
         raise HTTPException(
