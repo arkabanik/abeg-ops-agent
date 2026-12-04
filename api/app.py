@@ -1,5 +1,15 @@
 """Single-user web API. Run: uv run uvicorn api.app:app --host 127.0.0.1 --port 8000"""
 
+import asyncio
+
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from security.supabase_auth import (
+    SupabaseAuthError,
+    SupabaseAuthUnavailable,
+    get_supabase_url,
+    verify_supabase_token,
+)
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -20,6 +30,7 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     load_dotenv()
+    get_supabase_url()
     service = AgenticService()
     await service.start()  # built ONCE, shared by every request
     app.state.service = service
@@ -29,10 +40,42 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="ABEG ops assistant", lifespan=lifespan)
 
+bearer_scheme = HTTPBearer(auto_error=False)
 
 # ---------- seams for multi-user later ----------
-async def current_user() -> str:
-    return "local"  # v2: read the logged-in user from the session / token
+async def current_user(credentials: Annotated[
+    HTTPAuthorizationCredentials | None,
+    Depends(bearer_scheme),
+],
+                       ) -> str:
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        user_id = await asyncio.to_thread(
+            verify_supabase_token,
+            credentials.credentials,
+        )
+
+        return user_id
+
+    except SupabaseAuthError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    except SupabaseAuthUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service temporarily unavailable",
+        )
 
 
 def get_service(request: Request) -> AgenticService:
