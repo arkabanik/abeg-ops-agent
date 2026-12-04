@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from config.business_config import get_business_config
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -28,7 +29,14 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     load_dotenv()
+    # Validate Supabase configuration.
     get_supabase_url()
+
+    # Load and validate the single-business configuration.
+    business_config = get_business_config()
+    app.state.business_config = business_config
+
+    # Build the agent service once, shared by every request.
     service = AgenticService()
     await service.start()  # built ONCE, shared by every request
     app.state.service = service

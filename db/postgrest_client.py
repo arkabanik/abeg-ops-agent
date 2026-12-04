@@ -11,7 +11,9 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from schemas.records import select_for
 from schemas.tool_result import MAX_LIMIT, RETRYABLE, ErrorCode, ToolError, ToolMeta, ToolResult
 
-POSTGREST_URL = os.getenv("POSTGREST_URL", "http://localhost:3000")
+from config.business_config import get_business_config
+
+# POSTGREST_URL = os.getenv("POSTGREST_URL", "http://localhost:3000")
 TIMEOUT_SECONDS = 10
 
 log = logging.getLogger("postgrest_client")
@@ -76,9 +78,10 @@ async def fetch(
             status="FAILED",
         )
 
+    business_config = get_business_config()
     # Call PostgREST
     try:
-        async with httpx.AsyncClient(base_url=POSTGREST_URL, timeout=TIMEOUT_SECONDS) as client:
+        async with httpx.AsyncClient(base_url=business_config.postgrest_url, timeout=TIMEOUT_SECONDS) as client:
             response = await client.get(f"/{table}", params=params, headers={"Prefer": "count=exact"})
     except httpx.TimeoutException:
         return failed(ErrorCode.TIMEOUT, f"PostgREST did not answer within {TIMEOUT_SECONDS}s")
