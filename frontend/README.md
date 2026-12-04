@@ -4,7 +4,7 @@ React 19 + Vite + Tailwind v4 + GSAP + Framer Motion. Independent of the Python 
 
 ## Develop
 
-    cp .env.example .env   # optional
+    cp .env.example .env   # required: set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
     npm install
     npm run dev            # http://localhost:5173, proxies /api -> http://127.0.0.1:8000
 
@@ -23,3 +23,4 @@ Alternatively host `dist/` on any CDN and set `VITE_API_BASE` at build time (the
 
 - `/` landing (hero + features; the hero composer starts a real conversation)
 - `/chat`, `/chat/:threadId` chat with history sidebar and per-answer run details (tools, tokens, latency)
+- `/login` Supabase email/password sign in / sign up; all other routes require a session, and API calls send the access token as `Authorization: Bearer`

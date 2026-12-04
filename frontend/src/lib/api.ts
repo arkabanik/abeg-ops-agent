@@ -1,3 +1,5 @@
+import { supabase } from "./supabase";
+
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
 
 export interface Conversation {
@@ -60,7 +62,16 @@ export class ApiError extends Error {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}/api${path}`, { headers: { "Content-Type": "application/json" }, ...init });
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(`${BASE}/api${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (res.status === 401) {
+    // token rejected by the API: drop the local session so RequireAuth sends the user to /login
+    await supabase.auth.signOut();
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {

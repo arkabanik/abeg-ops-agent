@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { useAuth } from "../lib/auth";
 import { api, type Conversation } from "../lib/api";
 import { Chat, Home, Plus, Search } from "./icons";
 
@@ -14,6 +15,7 @@ function ago(iso: string) {
 
 export default function Shell({ crumb, children }: { crumb?: string; children: ReactNode }) {
   const loc = useLocation();
+  const { session, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [convs, setConvs] = useState<Conversation[] | null>(null);
   const [q, setQ] = useState("");
@@ -142,6 +144,9 @@ export default function Shell({ crumb, children }: { crumb?: string; children: R
             <i />
             {up === null ? "Connecting…" : up ? "Assistant online" : "Assistant offline"}
           </span>
+          <button className="signout" onClick={signOut} title={session?.user.email ?? undefined}>
+            Sign out
+          </button>
         </header>
         {children}
       </div>
