@@ -69,13 +69,13 @@ async def current_user(
             status_code=401,
             detail="Invalid or expired access token",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from None
 
     except SupabaseAuthUnavailable:
         raise HTTPException(
             status_code=503,
             detail="Authentication service temporarily unavailable",
-        )
+        ) from None
 
 
 def get_service(request: Request) -> AgenticService:
