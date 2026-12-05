@@ -494,15 +494,8 @@ GRANT USAGE ON SCHEMA api TO web_anon, authenticated;
 REVOKE ALL ON ALL TABLES IN SCHEMA api FROM web_anon;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA api FROM web_anon;
 
--- Authenticated requests can perform CRUD operations.
--- RLS policies below restrict access to the correct business.
-GRANT SELECT, INSERT, UPDATE, DELETE
-      ON ALL TABLES IN SCHEMA api
-          TO authenticated;
-
-GRANT USAGE, SELECT
-             ON ALL SEQUENCES IN SCHEMA api
-                 TO authenticated;
+-- The agent only reads. RLS below limits the rows to the caller's business.
+GRANT SELECT ON ALL TABLES IN SCHEMA api TO authenticated;
 
 -- The businesses directory is not directly exposed through PostgREST.
 REVOKE ALL ON api.businesses FROM web_anon, authenticated;
@@ -551,8 +544,8 @@ BEGIN
         EXECUTE format('ALTER TABLE api.%I ENABLE ROW LEVEL SECURITY', table_name);
         EXECUTE format(
             'CREATE POLICY business_isolation ON api.%I
-             USING (business_id = api.current_business_id())
-             WITH CHECK (business_id = api.current_business_id())',
+             FOR SELECT
+             USING (business_id = api.current_business_id())',
             table_name
         );
     END LOOP;
