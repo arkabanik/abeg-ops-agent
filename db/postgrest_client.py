@@ -4,7 +4,7 @@ import re
 import time
 from datetime import datetime, timezone
 from typing import Any
-
+from security.postgrest_auth import create_postgrest_token
 import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
@@ -79,10 +79,16 @@ async def fetch(
         )
 
     business_config = get_business_config()
+    postgrest_token = create_postgrest_token(
+        business_config.business_id
+    )
     # Call PostgREST
     try:
         async with httpx.AsyncClient(base_url=business_config.postgrest_url, timeout=TIMEOUT_SECONDS) as client:
-            response = await client.get(f"/{table}", params=params, headers={"Prefer": "count=exact"})
+            response = await client.get(f"/{table}", params=params, headers={
+                "Prefer": "count=exact",
+                "Authorization": f"Bearer {postgrest_token}",
+            })
     except httpx.TimeoutException:
         return failed(ErrorCode.TIMEOUT, f"PostgREST did not answer within {TIMEOUT_SECONDS}s")
     except httpx.RequestError:
