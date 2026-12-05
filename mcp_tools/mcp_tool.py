@@ -9,6 +9,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from db.postgrest_client import fetch
+from config.business_config import get_business_config
 from schemas.records import Customer, Order
 from schemas.tool_result import MAX_LIMIT, ToolResult
 
@@ -100,7 +101,8 @@ async def get_order_by_id(order_id: OrderRef, limit: Limit = 5, offset: Offset =
 
 
 if __name__ == "__main__":
-    print("Configured PostgREST ABEG Ops PostgREST Server is running.")
+    business_config = get_business_config()
+    print(f"Starting MCP server for: {business_config.business_name} {business_config.business_id}")
     mcp.run(
         transport="http",
         host=os.getenv("MCP_HOST", "127.0.0.1"),

@@ -2,10 +2,12 @@
 
 import asyncio
 import logging
+from config.business_config import get_business_config
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated
+from security.postgrest_auth import get_postgrest_jwt_secret
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -28,7 +30,15 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     load_dotenv()
+    # Validate Supabase configuration.
     get_supabase_url()
+
+    # Load and validate the single-business configuration.
+    business_config = get_business_config()
+    app.state.business_config = business_config
+    # Validate PostgREST JWT signing configuration.
+    get_postgrest_jwt_secret()
+    # Build the agent service once, shared by every request.
     service = AgenticService()
     await service.start()  # built ONCE, shared by every request
     app.state.service = service
