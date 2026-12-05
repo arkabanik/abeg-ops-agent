@@ -22,6 +22,7 @@ from psycopg_pool import AsyncConnectionPool
 from agent.run_log import log_run
 from agent.run_result import build_agent_result, build_cached_result, build_error_result
 from cache.semantic_question_cache import QuestionCache
+from config.business_config import get_business_config
 from guardrails.id_redaction_middleware import IdRedactionAgentMiddleware
 from guardrails.security_middleware import LLMSecurityMiddleware
 from llm.llm import get_llm, get_security_llm
@@ -208,7 +209,7 @@ class AgenticService:
         await self.store.setup()
 
         try:
-            self.cache = QuestionCache(0.2, 600)
+            self.cache = QuestionCache(business_id=get_business_config().business_id, distance_threshold=0.2, ttl=600)
         except Exception as e:  # Redis down at start-up: carry on without the cache
             print(f"Cache disabled: {type(e).__name__}")
             self.cache = None
