@@ -505,19 +505,24 @@ REVOKE ALL ON api.businesses FROM web_anon, authenticated;
 -- business_id is read from PostgREST's verified JWT claims.
 -- Missing business_id claim => NULL => no rows are visible.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION api.current_business_id()
+-- Internal helpers live in "private", which PostgREST does not publish.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.current_business_id()
 RETURNS text
 LANGUAGE sql
 STABLE
 AS $$
-    SELECT NULLIF(
-        current_setting('request.jwt.claims', true)::jsonb ->> 'business_id',
+SELECT NULLIF(
+               current_setting('request.jwt.claims', true)::jsonb ->> 'business_id',
         ''
     );
 $$;
 
-REVOKE ALL ON FUNCTION api.current_business_id() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION api.current_business_id() TO authenticated;
+REVOKE ALL ON FUNCTION private.current_business_id() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.current_business_id() TO authenticated;
 
 DO $$
 DECLARE
@@ -545,7 +550,7 @@ BEGIN
         EXECUTE format(
             'CREATE POLICY business_isolation ON api.%I
              FOR SELECT
-             USING (business_id = api.current_business_id())',
+             USING (business_id = private.current_business_id())',
             table_name
         );
     END LOOP;
