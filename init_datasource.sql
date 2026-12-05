@@ -470,22 +470,8 @@ CREATE INDEX ix_order_payments_expiry ON api.order_payments(_expiry_date);
 -- RLS is enabled below. Grants alone do not bypass RLS.
 -- ---------------------------------------------------------------------------
 
--- Create the roles used by PostgREST
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'web_anon'
-    ) THEN
-CREATE ROLE web_anon NOLOGIN;
-END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'authenticated'
-    ) THEN
-CREATE ROLE authenticated NOLOGIN;
-END IF;
-END
-$$;
+-- The roles web_anon, authenticated and authenticator are created by
+-- docker/initdb/10_postgrest_roles.sh, which runs before this file.
 
 -- Allow both roles to access the API schema
 GRANT USAGE ON SCHEMA api TO web_anon, authenticated;
