@@ -13,9 +13,11 @@ services:
     volumes:
       # Automatically runs the SQL script on initial startup
       - ./docker/initdb/10_postgrest_roles.sh:/docker-entrypoint-initdb.d/10_postgrest_roles.sh:ro
-      - ./init_datasource.sql:/docker-entrypoint-initdb.d/init_datasource.sql
+      - ./init_datasource.sql:/docker-entrypoint-initdb.d/init_datasource.sql:ro
       - ./docker/initdb/20_agent_app.sh:/docker-entrypoint-initdb.d/20_agent_app.sh:ro
       - pgdata:/var/lib/postgresql/data
+      # Development only: sample data for two businesses (runs last: "zz_" sorts after "init_")
+      - ./init-dummy-data.sql:/docker-entrypoint-initdb.d/zz_dummy_data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

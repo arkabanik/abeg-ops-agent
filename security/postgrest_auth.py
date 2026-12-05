@@ -2,9 +2,6 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from dotenv import load_dotenv
-
-load_dotenv()
 
 POSTGREST_TOKEN_TTL_SECONDS = 300
 POSTGREST_JWT_ALGORITHM = "HS256"

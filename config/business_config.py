@@ -1,9 +1,7 @@
 import os
 from dataclasses import dataclass
+from functools import lru_cache
 
-from dotenv import load_dotenv
-
-load_dotenv()
 
 @dataclass(frozen=True)
 class BusinessConfig:
@@ -13,6 +11,7 @@ class BusinessConfig:
     rag_collection: str
 
 
+@lru_cache(maxsize=1)
 def get_business_config() -> BusinessConfig:
     required = [
         "BUSINESS_ID",
@@ -23,9 +22,7 @@ def get_business_config() -> BusinessConfig:
     missing = [key for key in required if not os.getenv(key)]
 
     if missing:
-        raise RuntimeError(
-            f"Missing business configuration: {', '.join(missing)}"
-        )
+        raise RuntimeError(f"Missing business configuration: {', '.join(missing)}")
 
     return BusinessConfig(
         business_id=os.environ["BUSINESS_ID"],
