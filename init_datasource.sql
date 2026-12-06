@@ -470,22 +470,8 @@ CREATE INDEX ix_order_payments_expiry ON api.order_payments(_expiry_date);
 -- RLS is enabled below. Grants alone do not bypass RLS.
 -- ---------------------------------------------------------------------------
 
--- Create the roles used by PostgREST
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'web_anon'
-    ) THEN
-CREATE ROLE web_anon NOLOGIN;
-END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'authenticated'
-    ) THEN
-CREATE ROLE authenticated NOLOGIN;
-END IF;
-END
-$$;
+-- The roles web_anon, authenticated and authenticator are created by
+-- docker/initdb/10_postgrest_roles.sh, which runs before this file.
 
 -- Allow both roles to access the API schema
 GRANT USAGE ON SCHEMA api TO web_anon, authenticated;
@@ -494,15 +480,8 @@ GRANT USAGE ON SCHEMA api TO web_anon, authenticated;
 REVOKE ALL ON ALL TABLES IN SCHEMA api FROM web_anon;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA api FROM web_anon;
 
--- Authenticated requests can perform CRUD operations.
--- RLS policies below restrict access to the correct business.
-GRANT SELECT, INSERT, UPDATE, DELETE
-      ON ALL TABLES IN SCHEMA api
-          TO authenticated;
-
-GRANT USAGE, SELECT
-             ON ALL SEQUENCES IN SCHEMA api
-                 TO authenticated;
+-- The agent only reads. RLS below limits the rows to the caller's business.
+GRANT SELECT ON ALL TABLES IN SCHEMA api TO authenticated;
 
 -- The businesses directory is not directly exposed through PostgREST.
 REVOKE ALL ON api.businesses FROM web_anon, authenticated;
@@ -512,19 +491,24 @@ REVOKE ALL ON api.businesses FROM web_anon, authenticated;
 -- business_id is read from PostgREST's verified JWT claims.
 -- Missing business_id claim => NULL => no rows are visible.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION api.current_business_id()
+-- Internal helpers live in "private", which PostgREST does not publish.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.current_business_id()
 RETURNS text
 LANGUAGE sql
 STABLE
 AS $$
-    SELECT NULLIF(
-        current_setting('request.jwt.claims', true)::jsonb ->> 'business_id',
+SELECT NULLIF(
+               current_setting('request.jwt.claims', true)::jsonb ->> 'business_id',
         ''
     );
 $$;
 
-REVOKE ALL ON FUNCTION api.current_business_id() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION api.current_business_id() TO authenticated;
+REVOKE ALL ON FUNCTION private.current_business_id() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.current_business_id() TO authenticated;
 
 DO $$
 DECLARE
@@ -551,8 +535,8 @@ BEGIN
         EXECUTE format('ALTER TABLE api.%I ENABLE ROW LEVEL SECURITY', table_name);
         EXECUTE format(
             'CREATE POLICY business_isolation ON api.%I
-             USING (business_id = api.current_business_id())
-             WITH CHECK (business_id = api.current_business_id())',
+             FOR SELECT
+             USING (business_id = private.current_business_id())',
             table_name
         );
     END LOOP;

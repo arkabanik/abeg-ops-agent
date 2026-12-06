@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
-ID_PATTERN = re.compile(r"\bCUS\d{4,12}\b", re.IGNORECASE)  # real IDs:     CUS00017
+ID_PATTERN = re.compile(r"\bCUST?\d{3,12}\b", re.IGNORECASE)  # real IDs: CUS00017, CUST001
 PLACEHOLDER_PATTERN = re.compile(r"\bCUSTOMER_\d+\b")  # placeholders: CUSTOMER_1
 
 

@@ -8,8 +8,8 @@ load_dotenv()
 from fastmcp import FastMCP
 from pydantic import Field
 
-from db.postgrest_client import fetch
 from config.business_config import get_business_config
+from db.postgrest_client import fetch
 from schemas.records import Customer, Order
 from schemas.tool_result import MAX_LIMIT, ToolResult
 

@@ -1,11 +1,7 @@
-
 import os
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from dotenv import load_dotenv
-
-load_dotenv()
 
 POSTGREST_TOKEN_TTL_SECONDS = 300
 POSTGREST_JWT_ALGORITHM = "HS256"
@@ -19,9 +15,7 @@ def get_postgrest_jwt_secret() -> str:
         raise RuntimeError("POSTGREST_JWT_SECRET is not configured")
 
     if len(secret) < 32:
-        raise RuntimeError(
-            "POSTGREST_JWT_SECRET must contain at least 32 characters"
-        )
+        raise RuntimeError("POSTGREST_JWT_SECRET must contain at least 32 characters")
 
     return secret
 

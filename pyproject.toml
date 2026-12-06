@@ -34,7 +34,6 @@ dev = [
 [tool.ruff]
 line-length = 120
 target-version = "py313"
-extend-exclude = ["config"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]
@@ -50,4 +49,3 @@ ignore_missing_imports = true
 check_untyped_defs = true
 explicit_package_bases = true
 namespace_packages = true
-exclude = ["^config/"]

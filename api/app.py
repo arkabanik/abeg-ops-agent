@@ -2,12 +2,10 @@
 
 import asyncio
 import logging
-from config.business_config import get_business_config
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated
-from security.postgrest_auth import get_postgrest_jwt_secret
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -16,7 +14,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from agent.agent_service import AgenticService, ConversationBusy, ConversationNotFound
+from config.business_config import get_business_config
 from schemas.agent_result import AgentResult
+from security.postgrest_auth import get_postgrest_jwt_secret
 from security.supabase_auth import (
     SupabaseAuthError,
     SupabaseAuthUnavailable,

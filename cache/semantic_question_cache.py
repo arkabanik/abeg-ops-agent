@@ -14,7 +14,8 @@ class QuestionCache:
     Not registered with set_llm_cache, so it never touches the agent's internal model calls.
     """
 
-    def __init__(self, distance_threshold: float | int = 0.2, ttl: int = 300):
+    def __init__(self, business_id: str, distance_threshold: float | int = 0.2, ttl: int = 300):
+        self._business_id = business_id
         self._cache = RedisSemanticCache(
             embeddings=HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2"),
             redis_url=os.getenv("REDIS_URL", "redis://localhost:6379"),
@@ -27,10 +28,9 @@ class QuestionCache:
     def _normalize(question: str) -> str:
         return " ".join(question.lower().split())
 
-    @staticmethod
-    def _namespace(question: str) -> str:
+    def _namespace(self, question: str) -> str:
         ids = ",".join(sorted(re.findall(r"\d+", question)))
-        return f"agent-answer:{CACHE_VERSION}:ids={ids}"
+        return f"agent-answer:{CACHE_VERSION}:business={self._business_id}:ids={ids}"
 
     async def get(self, question: str) -> str | None:
         normalized_q = self._normalize(question)
